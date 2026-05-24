@@ -1,6 +1,7 @@
 package com.expensetracker.controller;
 
 import com.expensetracker.service.DashboardService;
+import com.expensetracker.service.PredictionService;
 
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -16,7 +17,10 @@ public class DashboardController {
     @Autowired
     private DashboardService dashboardService;
 
-    @GetMapping("/dashboard")
+    @Autowired
+    private PredictionService predictionService;
+
+    @GetMapping("/")
     public String dashboard(Model model) {
 
         model.addAttribute(
@@ -37,6 +41,21 @@ public class DashboardController {
         model.addAttribute(
                 "recentExpenses",
                 dashboardService.getRecentExpenses()
+        );
+
+        model.addAttribute(
+                "predictedExpense",
+                predictionService.predictMonthlyExpense()
+        );
+
+        model.addAttribute(
+                "riskLevel",
+                predictionService.getRiskLevel()
+        );
+
+        model.addAttribute(
+                "trendMultiplier",
+                predictionService.getTrendMultiplier()
         );
 
         return "dashboard";
