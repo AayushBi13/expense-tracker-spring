@@ -9,7 +9,9 @@
 <html>
 <body>
 
-<h1>Config Working</h1>
+<h1>Expense Tracker Dashboard</h1>
+
+<p>Backend Connected Successfully</p>
 
 </body>
 </html>
