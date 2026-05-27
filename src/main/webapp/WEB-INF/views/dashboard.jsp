@@ -280,10 +280,10 @@
         }
 
         .trend-graph{
-            height:180px;
+            height:200px;
             border:1px solid #e7e5e4;
             border-radius:18px;
-            padding:20px;
+            padding:16px 16px 36px 16px;
             position:relative;
             overflow:hidden;
             background:white;
@@ -294,6 +294,7 @@
             inset:0;
             display:grid;
             grid-template-rows:repeat(4,1fr);
+            padding:0 0 36px 0;
         }
 
         .graph-grid div{
@@ -302,17 +303,22 @@
 
         .graph-svg{
             width:100%;
-            height:120px;
+            height:100%;
             position:relative;
             z-index:2;
+            display:block;
         }
 
         .trend-labels{
+            position:absolute;
+            bottom:10px;
+            left:16px;
+            right:16px;
             display:flex;
             justify-content:space-between;
-            margin-top:12px;
-            font-size:12px;
-            color:#71717a;
+            font-size:11px;
+            color:#a1a1aa;
+            letter-spacing:0.02em;
         }
 
         .suggestion-grid{
@@ -333,6 +339,7 @@
             height:10px;
             border-radius:50%;
             margin-top:7px;
+            flex-shrink:0;
         }
 
         .suggestion strong{
@@ -789,29 +796,15 @@
 
                         <svg class="graph-svg"
                              id="trendSvg"
-                             viewBox="0 0 100 40"
+                             viewBox="0 0 100 60"
                              preserveAspectRatio="none">
                         </svg>
 
                         <div class="trend-labels">
 
-                            <span>
-
-                                Start
-
-                            </span>
-
-                            <span>
-
-                                Current
-
-                            </span>
-
-                            <span>
-
-                                Forecast
-
-                            </span>
+                            <span>Start</span>
+                            <span>Current</span>
+                            <span>Forecast</span>
 
                         </div>
 
@@ -1018,8 +1011,8 @@
     };
 
     const dailyTotals = [
-        <c:forEach var="d" items="${dailyTotals}" varStatus="s">
-            ${d}<c:if test="${!s.last}">,</c:if>
+        <c:forEach var="dt" items="${dailyTotals}" varStatus="s">
+        ${dt}<c:if test="${!s.last}">,</c:if>
         </c:forEach>
     ];
 
@@ -1029,54 +1022,90 @@
 
         const svg = document.getElementById('trendSvg');
 
-        const rawPoints = dailyTotals.length >= 2
-            ? [...dailyTotals, forecastAmount]
+        // Strip leading zeros, keep one as origin
+        const firstNonZero = dailyTotals.findIndex(function(v) { return v > 0; });
+        const trimmed = firstNonZero <= 0
+            ? dailyTotals
+            : [0].concat(dailyTotals.slice(firstNonZero));
+
+        const rawPoints = trimmed.length >= 2
+            ? trimmed.concat([forecastAmount])
             : [0, totalExpenses * 0.4, totalExpenses, forecastAmount];
 
-        const maxVal = Math.max(...rawPoints, 1);
+        const maxVal = Math.max.apply(null, rawPoints.concat([1]));
         const total  = rawPoints.length;
 
-        const svgPoints = rawPoints.map((val, i) => {
-            const x = (i / (total - 1)) * 100;
-            const y = 40 - (val / maxVal) * 36;
-            return `${x.toFixed(1)},${y.toFixed(1)}`;
+        // Map to SVG coords (viewBox 0 0 100 60)
+        const coords = rawPoints.map(function(val, i) {
+            var x = (i / (total - 1)) * 100;
+            var y = 60 - (val / maxVal) * 54; // 54 range, 6 top padding
+            return [parseFloat(x.toFixed(1)), parseFloat(y.toFixed(1))];
         });
-
-        const realPoints     = svgPoints.slice(0, total - 1).join(' ');
-        const forecastPoints = svgPoints.slice(-2).join(' ');
-        const allPoints      = svgPoints.join(' ');
 
         const ns = 'http://www.w3.org/2000/svg';
 
-        const fill = document.createElementNS(ns, 'polyline');
+        // Smooth bezier path builder
+        function makePath(pts) {
+            return pts.reduce(function(acc, point, i) {
+                var x = point[0], y = point[1];
+                if (i === 0) return 'M ' + x + ' ' + y;
+                var px = pts[i - 1][0], py = pts[i - 1][1];
+                var cx1 = px + (x - px) / 2;
+                var cx2 = x  - (x - px) / 2;
+                return acc + ' C ' + cx1 + ' ' + py + ', ' + cx2 + ' ' + y + ', ' + x + ' ' + y;
+            }, '');
+        }
+
+        const realCoords     = coords.slice(0, total - 1);
+        const forecastCoords = coords.slice(-2);
+        const allCoords      = coords;
+
+        // Fill under full curve
+        const fill = document.createElementNS(ns, 'path');
         fill.setAttribute('fill',   'rgba(17,24,39,0.06)');
         fill.setAttribute('stroke', 'none');
-        fill.setAttribute('points', allPoints + ' 100,40 0,40');
+        fill.setAttribute('d',      makePath(allCoords) + ' L 100,60 L 0,60 Z');
 
-        const line = document.createElementNS(ns, 'polyline');
+        // Solid line — actual spend
+        const line = document.createElementNS(ns, 'path');
         line.setAttribute('fill',         'none');
         line.setAttribute('stroke',       '#111827');
-        line.setAttribute('stroke-width', '2.5');
-        line.setAttribute('points',       realPoints);
+        line.setAttribute('stroke-width', '2');
+        line.setAttribute('stroke-linecap', 'round');
+        line.setAttribute('d',            makePath(realCoords));
 
-        const dash = document.createElementNS(ns, 'polyline');
+        // Dashed line — forecast segment
+        const dash = document.createElementNS(ns, 'path');
         dash.setAttribute('fill',             'none');
         dash.setAttribute('stroke',           '#111827');
-        dash.setAttribute('stroke-width',     '2');
+        dash.setAttribute('stroke-width',     '1.5');
         dash.setAttribute('stroke-dasharray', '3,2');
-        dash.setAttribute('opacity',          '0.45');
-        dash.setAttribute('points',           forecastPoints);
+        dash.setAttribute('stroke-linecap',   'round');
+        dash.setAttribute('opacity',          '0.4');
+        dash.setAttribute('d',                makePath(forecastCoords));
 
-        const [cx, cy] = svgPoints[total - 2].split(',');
+        // Dot at current spend (last real point)
+        const cur = coords[total - 2];
         const dot = document.createElementNS(ns, 'circle');
-        dot.setAttribute('cx',   cx);
-        dot.setAttribute('cy',   cy);
-        dot.setAttribute('r',    '2.5');
+        dot.setAttribute('cx',   cur[0]);
+        dot.setAttribute('cy',   cur[1]);
+        dot.setAttribute('r',    '2');
         dot.setAttribute('fill', '#111827');
+
+        // Outer ring on dot
+        const ring = document.createElementNS(ns, 'circle');
+        ring.setAttribute('cx',            cur[0]);
+        ring.setAttribute('cy',            cur[1]);
+        ring.setAttribute('r',             '4');
+        ring.setAttribute('fill',          'none');
+        ring.setAttribute('stroke',        '#111827');
+        ring.setAttribute('stroke-width',  '1');
+        ring.setAttribute('opacity',       '0.2');
 
         svg.appendChild(fill);
         svg.appendChild(line);
         svg.appendChild(dash);
+        svg.appendChild(ring);
         svg.appendChild(dot);
     }
 
@@ -1088,19 +1117,18 @@
         document.getElementById('dynamicSuggestions');
 
     function createSuggestion(colorClass, title, description) {
-        return `
-        <div class="suggestion">
-            <div class="suggestion-dot ${colorClass}"></div>
-            <div>
-                <strong>${title}</strong>
-                <p>${description}</p>
-            </div>
-        </div>`;
+        return '<div class="suggestion">' +
+            '<div class="suggestion-dot ' + colorClass + '"></div>' +
+            '<div>' +
+            '<strong>' + title + '</strong>' +
+            '<p>' + description + '</p>' +
+            '</div>' +
+            '</div>';
     }
 
-    Object.entries(categoryData).forEach(([category, amount]) => {
-
-        const percentage = (amount / totalExpenses) * 100;
+    Object.entries(categoryData).forEach(function(entry) {
+        var category = entry[0], amount = entry[1];
+        var percentage = (amount / totalExpenses) * 100;
 
         if (category === 'Food' && percentage > 40) {
             suggestionsContainer.innerHTML +=
