@@ -58,6 +58,11 @@ public class DashboardController {
                 predictionService.getTrendMultiplier()
         );
 
+        model.addAttribute(
+                "dailyTotals",
+                dashboardService.getDailyTotals()
+        );
+
         return "dashboard";
     }
 }

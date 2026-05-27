@@ -788,26 +788,9 @@
                         </div>
 
                         <svg class="graph-svg"
+                             id="trendSvg"
                              viewBox="0 0 100 40"
                              preserveAspectRatio="none">
-
-                            <polyline
-                                    fill="none"
-                                    stroke="#111827"
-                                    stroke-width="2.5"
-                                    points="0,32 30,24 60,18 100,6"/>
-
-                            <polyline
-                                    fill="rgba(17,24,39,0.06)"
-                                    stroke="none"
-                                    points="
-                                0,32
-                                30,24
-                                60,18
-                                100,6
-                                100,40
-                                0,40"/>
-
                         </svg>
 
                         <div class="trend-labels">
@@ -1023,300 +1006,212 @@
 
 <script>
 
-    const totalExpenses =
-        Number('${totalExpenses}');
-
-    const forecastAmount =
-        Number('${predictedExpense}');
-
-    const trendMultiplier =
-        Number('${trendMultiplier}');
-
-    const expenseCount =
-        Number('${expenseCount}');
+    const totalExpenses = Number('${totalExpenses}');
+    const forecastAmount = Number('${predictedExpense}');
+    const trendMultiplier = Number('${trendMultiplier}');
+    const expenseCount = Number('${expenseCount}');
 
     const categoryData = {
-
-        <c:forEach var="entry"
-                   items="${categoryMap}">
-
+        <c:forEach var="entry" items="${categoryMap}">
         '${entry.key}' : ${entry.value},
-
         </c:forEach>
-
     };
 
-    const suggestionsContainer =
-        document.getElementById(
-            'dynamicSuggestions'
-        );
+    const dailyTotals = [
+        <c:forEach var="d" items="${dailyTotals}" varStatus="s">
+            ${d}<c:if test="${!s.last}">,</c:if>
+        </c:forEach>
+    ];
 
-    function createSuggestion(
-        colorClass,
-        title,
-        description
-    ){
+    // ── Trend Graph ───────────────────────────────────────────
 
-        return `
+    function renderTrendGraph() {
 
-        <div class="suggestion">
+        const svg = document.getElementById('trendSvg');
 
-            <div class="suggestion-dot ${colorClass}">
+        const rawPoints = dailyTotals.length >= 2
+            ? [...dailyTotals, forecastAmount]
+            : [0, totalExpenses * 0.4, totalExpenses, forecastAmount];
 
-            </div>
+        const maxVal = Math.max(...rawPoints, 1);
+        const total  = rawPoints.length;
 
-            <div>
-
-                <strong>
-
-                    ${title}
-
-                </strong>
-
-                <p>
-
-                    ${description}
-
-                </p>
-
-            </div>
-
-        </div>
-
-    `;
-    }
-
-    Object.entries(categoryData)
-        .forEach(([category,amount]) => {
-
-            const percentage =
-                (amount / totalExpenses) * 100;
-
-            if(
-                category === 'Food' &&
-                percentage > 40
-            ){
-
-                suggestionsContainer.innerHTML +=
-                    createSuggestion(
-
-                        'warn',
-
-                        'Food expenses dominate your budget',
-
-                        'Food accounts for over 40% of total monthly spending.'
-
-                    );
-            }
-
-            if(category === 'Entertainment'){
-
-                suggestionsContainer.innerHTML +=
-                    createSuggestion(
-
-                        'warn',
-
-                        'Entertainment spending detected',
-
-                        'Review discretionary expenses for potential savings.'
-
-                    );
-            }
+        const svgPoints = rawPoints.map((val, i) => {
+            const x = (i / (total - 1)) * 100;
+            const y = 40 - (val / maxVal) * 36;
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
         });
 
-    if(
-        Object.keys(categoryData).length === 1
-    ){
+        const realPoints     = svgPoints.slice(0, total - 1).join(' ');
+        const forecastPoints = svgPoints.slice(-2).join(' ');
+        const allPoints      = svgPoints.join(' ');
 
-        suggestionsContainer.innerHTML +=
-            createSuggestion(
+        const ns = 'http://www.w3.org/2000/svg';
 
-                'info',
+        const fill = document.createElementNS(ns, 'polyline');
+        fill.setAttribute('fill',   'rgba(17,24,39,0.06)');
+        fill.setAttribute('stroke', 'none');
+        fill.setAttribute('points', allPoints + ' 100,40 0,40');
 
-                'Limited category tracking',
+        const line = document.createElementNS(ns, 'polyline');
+        line.setAttribute('fill',         'none');
+        line.setAttribute('stroke',       '#111827');
+        line.setAttribute('stroke-width', '2.5');
+        line.setAttribute('points',       realPoints);
 
-                'Add expenses across more categories for deeper insights.'
+        const dash = document.createElementNS(ns, 'polyline');
+        dash.setAttribute('fill',             'none');
+        dash.setAttribute('stroke',           '#111827');
+        dash.setAttribute('stroke-width',     '2');
+        dash.setAttribute('stroke-dasharray', '3,2');
+        dash.setAttribute('opacity',          '0.45');
+        dash.setAttribute('points',           forecastPoints);
 
-            );
+        const [cx, cy] = svgPoints[total - 2].split(',');
+        const dot = document.createElementNS(ns, 'circle');
+        dot.setAttribute('cx',   cx);
+        dot.setAttribute('cy',   cy);
+        dot.setAttribute('r',    '2.5');
+        dot.setAttribute('fill', '#111827');
+
+        svg.appendChild(fill);
+        svg.appendChild(line);
+        svg.appendChild(dash);
+        svg.appendChild(dot);
     }
 
-    if(
-        forecastAmount >
-        (totalExpenses * 2)
-    ){
+    renderTrendGraph();
 
-        suggestionsContainer.innerHTML +=
-            createSuggestion(
+    // ── Suggestions ───────────────────────────────────────────
 
-                'warn',
+    const suggestionsContainer =
+        document.getElementById('dynamicSuggestions');
 
-                'Spending accelerating',
-
-                'Projected month-end expenses are significantly higher than current totals.'
-
-            );
+    function createSuggestion(colorClass, title, description) {
+        return `
+        <div class="suggestion">
+            <div class="suggestion-dot ${colorClass}"></div>
+            <div>
+                <strong>${title}</strong>
+                <p>${description}</p>
+            </div>
+        </div>`;
     }
 
-    if(
-        trendMultiplier > 1.2
-    ){
+    Object.entries(categoryData).forEach(([category, amount]) => {
 
-        suggestionsContainer.innerHTML +=
-            createSuggestion(
+        const percentage = (amount / totalExpenses) * 100;
 
-                'warn',
-
-                'Expense growth increasing',
-
-                'Recent entries show above-average spending velocity.'
-
-            );
-    }
-
-    if(
-        expenseCount <= 2
-    ){
-
-        suggestionsContainer.innerHTML +=
-            createSuggestion(
-
-                'info',
-
-                'Prediction confidence limited',
-
-                'Add more expense entries for stronger forecasting accuracy.'
-
-            );
-    }
-
-    if(
-        suggestionsContainer.innerHTML.trim() === ''
-    ){
-
-        suggestionsContainer.innerHTML +=
-            createSuggestion(
-
-                'good',
-
-                'Financial activity stable',
-
-                'Current spending patterns appear balanced.'
-
-            );
-    }
-
-    function toggleBudgetModal(){
-
-        const modal =
-            document.getElementById(
-                'budgetModal'
-            );
-
-        if(modal.style.display === 'flex'){
-
-            modal.style.display = 'none';
-
-        }else{
-
-            modal.style.display = 'flex';
+        if (category === 'Food' && percentage > 40) {
+            suggestionsContainer.innerHTML +=
+                createSuggestion(
+                    'warn',
+                    'Food expenses dominate your budget',
+                    'Food accounts for over 40% of total monthly spending.'
+                );
         }
+
+        if (category === 'Entertainment') {
+            suggestionsContainer.innerHTML +=
+                createSuggestion(
+                    'warn',
+                    'Entertainment spending detected',
+                    'Review discretionary expenses for potential savings.'
+                );
+        }
+    });
+
+    if (Object.keys(categoryData).length === 1) {
+        suggestionsContainer.innerHTML +=
+            createSuggestion(
+                'info',
+                'Limited category tracking',
+                'Add expenses across more categories for deeper insights.'
+            );
     }
 
-    function saveBudget(event){
+    if (forecastAmount > totalExpenses * 2) {
+        suggestionsContainer.innerHTML +=
+            createSuggestion(
+                'warn',
+                'Spending accelerating',
+                'Projected month-end expenses are significantly higher than current totals.'
+            );
+    }
 
+    if (trendMultiplier > 1.2) {
+        suggestionsContainer.innerHTML +=
+            createSuggestion(
+                'warn',
+                'Expense growth increasing',
+                'Recent entries show above-average spending velocity.'
+            );
+    }
+
+    if (expenseCount <= 2) {
+        suggestionsContainer.innerHTML +=
+            createSuggestion(
+                'info',
+                'Prediction confidence limited',
+                'Add more expense entries for stronger forecasting accuracy.'
+            );
+    }
+
+    if (suggestionsContainer.innerHTML.trim() === '') {
+        suggestionsContainer.innerHTML +=
+            createSuggestion(
+                'good',
+                'Financial activity stable',
+                'Current spending patterns appear balanced.'
+            );
+    }
+
+    // ── Budget Modal ──────────────────────────────────────────
+
+    function toggleBudgetModal() {
+        const modal = document.getElementById('budgetModal');
+        modal.style.display =
+            modal.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    function saveBudget(event) {
         event.preventDefault();
-
-        const value =
-            document.getElementById(
-                'budgetInput'
-            ).value;
-
-        localStorage.setItem(
-            'monthlyBudget',
-            value
-        );
-
+        const value = document.getElementById('budgetInput').value;
+        localStorage.setItem('monthlyBudget', value);
         updateBudgetDisplay();
-
         toggleBudgetModal();
     }
 
-    function updateBudgetDisplay(){
-
-        const savedBudget =
-            localStorage.getItem(
-                'monthlyBudget'
-            );
-
-        if(savedBudget){
-
-            const formatted =
-                Number(savedBudget)
-                    .toLocaleString(
-                        'en-IN',
-                        {
-                            minimumFractionDigits:2,
-                            maximumFractionDigits:2
-                        }
-                    );
-
-            document.getElementById(
-                'budgetDisplay'
-            ).innerText =
+    function updateBudgetDisplay() {
+        const savedBudget = localStorage.getItem('monthlyBudget');
+        if (savedBudget) {
+            const formatted = Number(savedBudget).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            document.getElementById('budgetDisplay').innerText =
                 '₹' + formatted;
 
-            const percent =
-                Math.min(
-                    (totalExpenses / Number(savedBudget)) * 100,
-                    100
-                );
-
-            document.getElementById(
-                'budgetPercent'
-            ).innerText =
+            const percent = Math.min(
+                (totalExpenses / Number(savedBudget)) * 100, 100
+            );
+            document.getElementById('budgetPercent').innerText =
                 percent.toFixed(0) + '%';
-
-            document.getElementById(
-                'progressFill'
-            ).style.width =
+            document.getElementById('progressFill').style.width =
                 percent + '%';
         }
     }
 
-    const confidenceText =
-        document.getElementById(
-            'confidenceText'
-        );
-
-    if(expenseCount <= 2){
-
-        confidenceText.innerText =
-            'Low';
-
-    }else if(expenseCount <= 5){
-
-        confidenceText.innerText =
-            'Moderate';
-
-    }else{
-
-        confidenceText.innerText =
-            'High';
-    }
+    const confidenceText = document.getElementById('confidenceText');
+    if      (expenseCount <= 2) confidenceText.innerText = 'Low';
+    else if (expenseCount <= 5) confidenceText.innerText = 'Moderate';
+    else                        confidenceText.innerText = 'High';
 
     updateBudgetDisplay();
 
-    window.onclick = function(event){
-
-        const modal =
-            document.getElementById(
-                'budgetModal'
-            );
-
-        if(event.target === modal){
-
-            modal.style.display = 'none';
-        }
+    window.onclick = function(event) {
+        const modal = document.getElementById('budgetModal');
+        if (event.target === modal) modal.style.display = 'none';
     }
 
 </script>
