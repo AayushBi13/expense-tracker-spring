@@ -1,73 +1,137 @@
 package com.expensetracker.service;
 
+import com.expensetracker.dto.ForecastResult;
 import com.expensetracker.model.Expense;
 import com.expensetracker.repository.ExpenseRepository;
+import com.expensetracker.repository.UserRepository;
+import com.expensetracker.repository.projection.DailySpendProjection;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
+import java.time.YearMonth;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
+@Transactional(readOnly = true)
 public class DashboardService {
 
     @Autowired
     private ExpenseRepository expenseRepository;
 
-    public double getTotalExpenses() {
+    @Autowired
+    private ForecastService forecastService;
 
-        return expenseRepository.findAll()
-                .stream()
-                .mapToDouble(Expense::getAmount)
-                .sum();
+
+
+    private Long getCurrentUserId() {
+            return 1L;
+
+    }
+
+    public double getTotalExpenses() {
+        BigDecimal total =
+                expenseRepository.sumAllByUserId(getCurrentUserId());
+
+        return total != null
+                ? total.doubleValue()
+                : 0.0;
     }
 
     public long getExpenseCount() {
-
-        return expenseRepository.count();
+        return expenseRepository.countByUserId(
+                getCurrentUserId()
+        );
     }
 
     public double getHighestExpense() {
+        BigDecimal max =
+                expenseRepository.maxAmountByUserId(
+                        getCurrentUserId()
+                );
 
-        return expenseRepository.findAll()
-                .stream()
-                .mapToDouble(Expense::getAmount)
-                .max()
-                .orElse(0);
+        return max != null
+                ? max.doubleValue()
+                : 0.0;
     }
 
     public List<Expense> getRecentExpenses() {
+        return expenseRepository
+                .findTop5ByUserIdOrderByDateDesc(
+                        getCurrentUserId()
+                );
+    }
 
-        return expenseRepository.findAll();
+    public Map<String, Double> getCategoryMap() {
+
+        Map<String, Double> map =
+                new LinkedHashMap<>();
+
+        expenseRepository
+                .sumByCategoryForUser(
+                        getCurrentUserId()
+                )
+                .forEach(row ->
+                        map.put(
+                                (String) row[0],
+                                ((Number) row[1]).doubleValue()
+                        )
+                );
+
+        return map;
     }
 
     public List<Double> getDailyTotals() {
 
-        LocalDate today = LocalDate.now();
-        int currentDay = today.getDayOfMonth();
+        YearMonth month =
+                YearMonth.now();
 
-        List<Expense> allExpenses = expenseRepository.findAll();
-        List<Double> dailyTotals = new ArrayList<>();
+        LocalDate monthStart =
+                month.atDay(1);
 
-        for (int day = 1; day <= currentDay; day++) {
+        LocalDate today =
+                LocalDate.now();
 
-            final int d = day;
+        List<DailySpendProjection> raw =
+                expenseRepository.getDailyTotalsForChart(
+                        getCurrentUserId(),
+                        monthStart,
+                        today
+                );
 
-            double cumulative = allExpenses.stream()
-                    .filter(e ->
-                            e.getDate() != null &&
-                            e.getDate().getMonth() == today.getMonth() &&
-                            e.getDate().getYear() == today.getYear() &&
-                            e.getDate().getDayOfMonth() <= d
-                    )
-                    .mapToDouble(Expense::getAmount)
-                    .sum();
+        Map<LocalDate, Double> dailyMap =
+                new LinkedHashMap<>();
 
-            dailyTotals.add(cumulative);
-        }
+        raw.forEach(p ->
+                dailyMap.put(
+                        p.getSpendDate(),
+                        p.getTotalAmount().doubleValue()
+                )
+        );
 
-        return dailyTotals;
+        return monthStart
+                .datesUntil(today.plusDays(1))
+                .map(d ->
+                        dailyMap.getOrDefault(
+                                d,
+                                0.0
+                        )
+                )
+                .toList();
+    }
+
+    public ForecastResult getForecast(
+            BigDecimal monthlyBudget) {
+
+        return forecastService.calculate(
+                getCurrentUserId(),
+                monthlyBudget
+        );
     }
 }

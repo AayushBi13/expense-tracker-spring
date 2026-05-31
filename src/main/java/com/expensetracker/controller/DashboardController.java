@@ -1,67 +1,53 @@
 package com.expensetracker.controller;
 
+import com.expensetracker.dto.ForecastResult;
 import com.expensetracker.service.DashboardService;
-import com.expensetracker.service.PredictionService;
-
-import org.springframework.beans.factory.annotation.Autowired;
-
+import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
-
 import org.springframework.ui.Model;
-
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+import java.math.BigDecimal;
 
 @Controller
 public class DashboardController {
 
-    @Autowired
-    private DashboardService dashboardService;
+    private final DashboardService dashboardService;
 
-    @Autowired
-    private PredictionService predictionService;
+    public DashboardController(DashboardService dashboardService) {
+        this.dashboardService = dashboardService;
+    }
 
     @GetMapping("/")
-    public String dashboard(Model model) {
+    public String index() {
+        return "redirect:/dashboard";
+    }
 
-        model.addAttribute(
-                "totalExpenses",
-                dashboardService.getTotalExpenses()
-        );
+    @GetMapping("/dashboard")
+    public String dashboard(Model model, HttpSession session) {
 
-        model.addAttribute(
-                "expenseCount",
-                dashboardService.getExpenseCount()
-        );
+        BigDecimal monthlyBudget = (BigDecimal) session.getAttribute("monthlyBudget");
 
-        model.addAttribute(
-                "highestExpense",
-                dashboardService.getHighestExpense()
-        );
+        model.addAttribute("totalExpenses",           dashboardService.getTotalExpenses());
+        model.addAttribute("expenseCount",            dashboardService.getExpenseCount());
+        model.addAttribute("highestExpense",          dashboardService.getHighestExpense());
+        model.addAttribute("recentExpenses",          dashboardService.getRecentExpenses());
+        model.addAttribute("categoryMap",             dashboardService.getCategoryMap());
+        model.addAttribute("dailyTotals",             dashboardService.getDailyTotals());
 
-        model.addAttribute(
-                "recentExpenses",
-                dashboardService.getRecentExpenses()
-        );
-
-        model.addAttribute(
-                "predictedExpense",
-                predictionService.predictMonthlyExpense()
-        );
-
-        model.addAttribute(
-                "riskLevel",
-                predictionService.getRiskLevel()
-        );
-
-        model.addAttribute(
-                "trendMultiplier",
-                predictionService.getTrendMultiplier()
-        );
-
-        model.addAttribute(
-                "dailyTotals",
-                dashboardService.getDailyTotals()
-        );
+        ForecastResult fc = dashboardService.getForecast(monthlyBudget);
+        model.addAttribute("currentMonthSpend",       fc.getCurrentMonthSpend());
+        model.addAttribute("forecastedMonthEndSpend", fc.getForecastedMonthEndSpend());
+        model.addAttribute("weightedDailySpend",      fc.getWeightedDailySpend());
+        model.addAttribute("remainingDaysInMonth",    fc.getRemainingDaysInMonth());
+        model.addAttribute("forecastConfidence",      fc.getConfidence().name());
+        model.addAttribute("forecastStatus",          fc.getStatus().name());
+        model.addAttribute("avg7Days",                fc.getAvg7Days());
+        model.addAttribute("avg14Days",               fc.getAvg14Days());
+        model.addAttribute("avg30Days",               fc.getAvg30Days());
+        model.addAttribute("monthlyBudget",
+                monthlyBudget != null ? monthlyBudget : BigDecimal.ZERO);
 
         return "dashboard";
     }

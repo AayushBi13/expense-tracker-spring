@@ -29,12 +29,8 @@
         .card{background:white;border:1px solid #e7e5e4;border-radius:20px;padding:24px;}
         .stat-card{display:flex;gap:14px;}
         .stat-line{width:4px;border-radius:999px;}
-        .blue{background:#2563eb;}
-        .green{background:#059669;}
-        .red{background:#dc2626;}
-        .warn{background:#d97706;}
-        .good{background:#059669;}
-        .info{background:#2563eb;}
+        .blue{background:#2563eb;}.green{background:#059669;}.red{background:#dc2626;}
+        .warn{background:#d97706;}.good{background:#059669;}.info{background:#2563eb;}
         .stat-label{font-size:14px;color:#71717a;}
         .stat-value{margin-top:10px;font-size:30px;font-family:'JetBrains Mono',monospace;letter-spacing:-1px;}
         .grid-2{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;margin-bottom:24px;}
@@ -56,6 +52,15 @@
         .legend-line{width:22px;height:2px;background:#111827;display:inline-block;border-radius:2px;}
         .legend-dash{width:22px;height:0;border-top:2px dashed #a1a1aa;display:inline-block;}
         .chart-wrapper{position:relative;width:100%;height:180px;}
+        .status-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;}
+        .status-LOW{background:#dcfce7;color:#15803d;}
+        .status-MEDIUM{background:#fef9c3;color:#a16207;}
+        .status-HIGH{background:#fee2e2;color:#b91c1c;}
+        .status-NO_BUDGET{background:#f1f5f9;color:#64748b;}
+        .wma-row{display:flex;gap:10px;margin-top:14px;}
+        .wma-box{flex:1;border:1px solid #e7e5e4;border-radius:12px;padding:12px 14px;text-align:center;}
+        .wma-box span{display:block;font-size:11px;color:#a1a1aa;margin-bottom:6px;}
+        .wma-box strong{font-size:14px;font-family:'JetBrains Mono',monospace;}
         .suggestion-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;}
         .suggestion{display:flex;gap:12px;margin-bottom:18px;}
         .suggestion-dot{width:10px;height:10px;border-radius:50%;margin-top:7px;flex-shrink:0;}
@@ -82,7 +87,6 @@
     </style>
 </head>
 <body>
-
 <div class="layout">
     <aside class="sidebar">
         <div class="brand">
@@ -90,7 +94,7 @@
             <h2>ExpenseTracker</h2>
         </div>
         <div class="nav">
-            <a class="active" href="/">Dashboard</a>
+            <a class="active" href="/dashboard">Dashboard</a>
             <a href="/expenses">Expenses</a>
         </div>
     </aside>
@@ -133,49 +137,82 @@
                 <div class="section-title">Forecast Overview</div>
                 <div class="forecast-grid">
                     <div class="forecast-box">
-                        <span>Predicted Month-End</span>
-                        <strong>₹<fmt:formatNumber value="${predictedExpense}" minFractionDigits="2" maxFractionDigits="2"/></strong>
+                        <span>Current Month Spend</span>
+                        <strong>₹<fmt:formatNumber value="${currentMonthSpend}" minFractionDigits="2" maxFractionDigits="2"/></strong>
                     </div>
                     <div class="forecast-box">
-                        <span>Trend Multiplier</span>
-                        <strong><fmt:formatNumber value="${trendMultiplier}" minFractionDigits="2" maxFractionDigits="2"/></strong>
+                        <span>Forecasted Month-End</span>
+                        <strong>₹<fmt:formatNumber value="${forecastedMonthEndSpend}" minFractionDigits="2" maxFractionDigits="2"/></strong>
                     </div>
                     <div class="forecast-box">
-                        <span>Risk Level</span>
-                        <strong>${riskLevel}</strong>
+                        <span>Weighted Daily Spend</span>
+                        <strong>₹<fmt:formatNumber value="${weightedDailySpend}" minFractionDigits="2" maxFractionDigits="2"/></strong>
                     </div>
                     <div class="forecast-box">
-                        <span>Monthly Budget</span>
-                        <strong id="budgetDisplay">₹15,000.00</strong>
+                        <span>Remaining Days</span>
+                        <strong>${remainingDaysInMonth}</strong>
                     </div>
                 </div>
 
-                <div class="budget-header">
-                    <span>Budget Utilization</span>
-                    <span id="budgetPercent">0%</span>
+                <div class="wma-row">
+                    <div class="wma-box">
+                        <span>7-day avg</span>
+                        <strong>₹<fmt:formatNumber value="${avg7Days}" minFractionDigits="2" maxFractionDigits="2"/></strong>
+                    </div>
+                    <div class="wma-box">
+                        <span>14-day avg</span>
+                        <strong>₹<fmt:formatNumber value="${avg14Days}" minFractionDigits="2" maxFractionDigits="2"/></strong>
+                    </div>
+                    <div class="wma-box">
+                        <span>30-day avg</span>
+                        <strong>₹<fmt:formatNumber value="${avg30Days}" minFractionDigits="2" maxFractionDigits="2"/></strong>
+                    </div>
                 </div>
-                <div class="progress">
-                    <div class="progress-fill" id="progressFill"></div>
+
+                <div style="margin-top:18px;">
+                    <div class="budget-header">
+                        <span>Budget Utilization</span>
+                        <span id="budgetPercent">0%</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
                 </div>
 
                 <div class="trend-live">
                     <div class="trend-stat">
-                        <span>Current Spend</span>
-                        <strong>₹<fmt:formatNumber value="${totalExpenses}" minFractionDigits="2" maxFractionDigits="2"/></strong>
+                        <span>Monthly Budget</span>
+                        <strong id="budgetDisplay">
+                            <c:choose>
+                                <c:when test="${monthlyBudget > 0}">₹<fmt:formatNumber value="${monthlyBudget}" minFractionDigits="2" maxFractionDigits="2"/></c:when>
+                                <c:otherwise>Not set</c:otherwise>
+                            </c:choose>
+                        </strong>
+                    </div>
+                    <div class="trend-stat">
+                        <span>Forecast Status</span>
+                        <strong>
+                            <span class="status-badge status-${forecastStatus}">
+                                <c:choose>
+                                    <c:when test="${forecastStatus == 'LOW'}">✓ Within Budget</c:when>
+                                    <c:when test="${forecastStatus == 'MEDIUM'}">⚠ Near Limit</c:when>
+                                    <c:when test="${forecastStatus == 'HIGH'}">✗ Over Budget</c:when>
+                                    <c:otherwise>— No Budget</c:otherwise>
+                                </c:choose>
+                            </span>
+                        </strong>
                     </div>
                     <div class="trend-stat">
                         <span>Forecast Confidence</span>
-                        <strong id="confidenceText">Moderate</strong>
+                        <strong>${forecastConfidence}</strong>
                     </div>
-
-                    <%-- ── Trend Graph (Chart.js) ── --%>
                     <div class="trend-graph">
                         <div class="trend-graph-legend">
                             <span><span class="legend-line"></span> Actual</span>
                             <span><span class="legend-dash"></span> Forecast</span>
                         </div>
                         <div class="chart-wrapper">
-                            <canvas id="trendChart" role="img" aria-label="Line chart showing daily expense trend with forecast point.">Daily expense trend with forecast.</canvas>
+                            <canvas id="trendChart"></canvas>
                         </div>
                     </div>
                 </div>
@@ -190,31 +227,21 @@
         <section class="suggestion-grid">
             <div class="card">
                 <div class="section-title">Forecast Interpretation</div>
-                <div class="insight">Trend multiplier measures how quickly your spending is increasing.</div>
-                <div class="insight">Forecasts update dynamically whenever new expense entries are added.</div>
-                <div class="insight">Budget utilization estimates how close you are to your monthly spending limit.</div>
+                <div class="insight">Forecast uses a <strong>Weighted Moving Average</strong>: 50% last 7 days · 30% last 14 days · 20% last 30 days.</div>
+                <div class="insight">Sparse data (under 7 days) uses only the 7-day average with lower confidence. Accuracy improves as more entries are added.</div>
+                <div class="insight">Budget utilization compares the <em>forecasted</em> month-end spend against your set budget — not just current spend.</div>
             </div>
             <div class="card">
                 <div class="section-title">Recent Expenses</div>
                 <table class="expense-table">
                     <thead>
-                    <tr>
-                        <th>Title</th>
-                        <th>Category</th>
-                        <th>Date</th>
-                        <th>Amount</th>
-                    </tr>
+                    <tr><th>Title</th><th>Category</th><th>Date</th><th>Amount</th></tr>
                     </thead>
                     <tbody>
                     <c:forEach var="expense" items="${recentExpenses}">
                         <tr>
                             <td>${expense.title}</td>
-                            <td>
-                                <div class="category">
-                                    <div class="category-dot"></div>
-                                        ${expense.category.name}
-                                </div>
-                            </td>
+                            <td><div class="category"><div class="category-dot"></div>${expense.category.name}</div></td>
                             <td>${expense.date}</td>
                             <td class="money">₹<fmt:formatNumber value="${expense.amount}" minFractionDigits="2" maxFractionDigits="2"/></td>
                         </tr>
@@ -226,7 +253,6 @@
     </main>
 </div>
 
-<%-- ── Budget Modal ── --%>
 <div class="modal-overlay" id="budgetModal">
     <div class="modal">
         <div class="modal-header">
@@ -235,22 +261,23 @@
         </div>
         <form onsubmit="saveBudget(event)">
             <div class="form-group">
-                <label>Monthly Budget</label>
-                <input type="number" id="budgetInput" class="form-control" placeholder="15000" required>
+                <label>Monthly Budget (₹)</label>
+                <input type="number" id="budgetInput" class="form-control" placeholder="15000" min="0" step="0.01" required>
             </div>
             <button type="submit" class="submit-btn">Save Budget</button>
         </form>
     </div>
 </div>
 
-<%-- ── Chart.js CDN ── --%>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-
 <script>
-    const totalExpenses   = Number('${totalExpenses}');
-    const forecastAmount  = Number('${predictedExpense}');
-    const trendMultiplier = Number('${trendMultiplier}');
-    const expenseCount    = Number('${expenseCount}');
+    const totalExpenses           = Number('${totalExpenses}');
+    const forecastedMonthEndSpend = Number('${forecastedMonthEndSpend}');
+    const currentMonthSpend       = Number('${currentMonthSpend}');
+    const expenseCount            = Number('${expenseCount}');
+    const remainingDaysInMonth    = Number('${remainingDaysInMonth}');
+    const forecastStatus          = '${forecastStatus}';
+    const serverBudget            = Number('${monthlyBudget}');
 
     const categoryData = {
         <c:forEach var="entry" items="${categoryMap}">
@@ -264,28 +291,44 @@
         </c:forEach>
     ];
 
-    // ── Trend Graph (Chart.js) ────────────────────────────────
     (function renderTrendGraph() {
-        const firstNonZero = dailyTotals.findIndex(function(v) { return v > 0; });
-        const trimmed = firstNonZero <= 0
-            ? dailyTotals
-            : [0].concat(dailyTotals.slice(firstNonZero));
 
-        const actualPoints = trimmed.length >= 2
-            ? trimmed
-            : [0, totalExpenses * 0.4, totalExpenses];
+        let actualPoints = [];
+        let runningTotal = 0;
 
-        const forecastPoints = actualPoints.map(function(_, i) {
-            return i === actualPoints.length - 1 ? actualPoints[i] : null;
-        }).concat([forecastAmount]);
+        dailyTotals.forEach(function(amount) {
+            runningTotal += Number(amount);
+            actualPoints.push(runningTotal);
+        });
 
-        const actualDataset = actualPoints.concat([null]);
+        if (actualPoints.length < 2) {
+            actualPoints = [
+                0,
+                currentMonthSpend * 0.4,
+                currentMonthSpend
+            ];
+        }
+
+        const forecastPoints =
+            remainingDaysInMonth > 0
+                ? actualPoints.map(function(_, i) {
+                    return i === actualPoints.length - 1
+                        ? actualPoints[i]
+                        : null;
+                }).concat([forecastedMonthEndSpend])
+                : [];
+
+        const actualDataset = actualPoints.concat([
+            remainingDaysInMonth > 0 ? null : undefined
+        ]);
 
         const labels = actualPoints.map(function(_, i) {
-            if (i === 0) return 'Start';
+            if (i === 0) return 'Day 1';
             if (i === actualPoints.length - 1) return 'Today';
-            return 'Day ' + i;
-        }).concat(['Forecast']);
+            return 'Day ' + (i + 1);
+        }).concat(
+            remainingDaysInMonth > 0 ? ['Forecast'] : []
+        );
 
         new Chart(document.getElementById('trendChart'), {
             type: 'line',
@@ -299,145 +342,88 @@
                         borderWidth: 2,
                         backgroundColor: 'rgba(17,24,39,0.06)',
                         fill: true,
-                        tension: 0.4,
-                        pointRadius: actualDataset.map(function(v, i) {
+                        tension: 0.35,
+                        pointRadius: actualDataset.map(function(_, i) {
                             return i === actualPoints.length - 1 ? 4 : 2;
                         }),
                         pointBackgroundColor: '#111827',
                         pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        spanGaps: false
+                        pointBorderWidth: 2
                     },
                     {
                         label: 'Forecast',
                         data: forecastPoints,
                         borderColor: '#111827',
                         borderWidth: 1.5,
-                        borderDash: [5, 4],
-                        backgroundColor: 'transparent',
+                        borderDash: [5,4],
                         fill: false,
-                        tension: 0.3,
-                        pointRadius: forecastPoints.map(function(v, i) {
+                        tension: 0.35,
+                        pointRadius: forecastPoints.map(function(_, i) {
                             return i === forecastPoints.length - 1 ? 4 : 0;
                         }),
                         pointBackgroundColor: '#111827',
                         pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        pointStyle: 'circle',
-                        spanGaps: false
+                        pointBorderWidth: 2
                     }
                 ]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                interaction: { mode: 'index', intersect: false },
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
                 plugins: {
-                    legend: { display: false },
+                    legend: {
+                        display: false
+                    },
                     tooltip: {
-                        backgroundColor: '#ffffff',
-                        borderColor: 'rgba(0,0,0,0.10)',
-                        borderWidth: 1,
-                        titleColor: 'rgba(0,0,0,0.45)',
-                        bodyColor: '#111827',
-                        titleFont: { size: 11, family: 'Inter' },
-                        bodyFont: { size: 13, weight: '600', family: 'JetBrains Mono' },
-                        padding: 10,
                         callbacks: {
                             label: function(ctx) {
-                                if (ctx.parsed.y === null) return null;
-                                return ctx.dataset.label + ': ₹' +
-                                    Math.round(ctx.parsed.y).toLocaleString('en-IN');
+                                if (ctx.parsed.y == null) return null;
+
+                                return ctx.dataset.label +
+                                    ': ₹' +
+                                    Math.round(ctx.parsed.y)
+                                        .toLocaleString('en-IN');
                             }
                         }
                     }
                 },
                 scales: {
                     x: {
-                        grid: { color: 'rgba(0,0,0,0.05)', drawBorder: false },
                         ticks: {
-                            color: '#a1a1aa',
-                            font: { size: 10, family: 'Inter' },
-                            maxTicksLimit: 6,
-                            autoSkip: true
-                        },
-                        border: { display: false }
+                            maxTicksLimit: 6
+                        }
                     },
                     y: {
-                        grid: { color: 'rgba(0,0,0,0.05)', drawBorder: false },
                         ticks: {
-                            color: '#a1a1aa',
-                            font: { size: 10, family: 'Inter' },
-                            maxTicksLimit: 5,
                             callback: function(v) {
-                                return '₹' + (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v);
+                                return '₹' +
+                                    (v >= 1000
+                                        ? (v / 1000).toFixed(1) + 'k'
+                                        : v);
                             }
-                        },
-                        border: { display: false }
+                        }
                     }
                 }
             }
         });
+
     })();
 
-    // ── Suggestions ───────────────────────────────────────────
-    var suggestionsContainer = document.getElementById('dynamicSuggestions');
-
-    function createSuggestion(colorClass, title, description) {
-        return '<div class="suggestion">' +
-            '<div class="suggestion-dot ' + colorClass + '"></div>' +
-            '<div><strong>' + title + '</strong><p>' + description + '</p></div>' +
-            '</div>';
+    function updateBudgetDisplay(budget) {
+        if (!budget || budget <= 0) return;
+        document.getElementById('budgetDisplay').innerText = '₹' + budget.toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2});
+        var percent = Math.min((forecastedMonthEndSpend / budget) * 100, 100);
+        document.getElementById('budgetPercent').innerText = percent.toFixed(0) + '%';
+        document.getElementById('progressFill').style.width = percent + '%';
     }
 
-    Object.entries(categoryData).forEach(function(entry) {
-        var category = entry[0], amount = entry[1];
-        var percentage = (amount / totalExpenses) * 100;
-        if (category === 'Food' && percentage > 40) {
-            suggestionsContainer.innerHTML += createSuggestion('warn',
-                'Food expenses dominate your budget',
-                'Food accounts for over 40% of total monthly spending.');
-        }
-        if (category === 'Entertainment') {
-            suggestionsContainer.innerHTML += createSuggestion('warn',
-                'Entertainment spending detected',
-                'Review discretionary expenses for potential savings.');
-        }
-    });
+    var activeBudget = serverBudget > 0 ? serverBudget : Number(localStorage.getItem('monthlyBudget') || 0);
+    updateBudgetDisplay(activeBudget);
 
-    if (Object.keys(categoryData).length === 1) {
-        suggestionsContainer.innerHTML += createSuggestion('info',
-            'Limited category tracking',
-            'Add expenses across more categories for deeper insights.');
-    }
-    if (forecastAmount > totalExpenses * 2) {
-        suggestionsContainer.innerHTML += createSuggestion('warn',
-            'Spending accelerating',
-            'Projected month-end expenses are significantly higher than current totals.');
-    }
-    if (trendMultiplier > 1.2) {
-        suggestionsContainer.innerHTML += createSuggestion('warn',
-            'Expense growth increasing',
-            'Recent entries show above-average spending velocity.');
-    }
-    if (expenseCount <= 2) {
-        suggestionsContainer.innerHTML += createSuggestion('info',
-            'Prediction confidence limited',
-            'Add more expense entries for stronger forecasting accuracy.');
-    }
-    if (suggestionsContainer.innerHTML.trim() === '') {
-        suggestionsContainer.innerHTML += createSuggestion('good',
-            'Financial activity stable',
-            'Current spending patterns appear balanced.');
-    }
-
-    // ── Confidence ────────────────────────────────────────────
-    var confidenceText = document.getElementById('confidenceText');
-    if      (expenseCount <= 2) confidenceText.innerText = 'Low';
-    else if (expenseCount <= 5) confidenceText.innerText = 'Moderate';
-    else                        confidenceText.innerText = 'High';
-
-    // ── Budget Modal ──────────────────────────────────────────
     function toggleBudgetModal() {
         var modal = document.getElementById('budgetModal');
         modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
@@ -446,31 +432,49 @@
     function saveBudget(event) {
         event.preventDefault();
         var value = document.getElementById('budgetInput').value;
-        localStorage.setItem('monthlyBudget', value);
-        updateBudgetDisplay();
-        toggleBudgetModal();
+        fetch('/budget', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ amount: value })
+        }).then(function() {
+            localStorage.setItem('monthlyBudget', value);
+            updateBudgetDisplay(Number(value));
+            toggleBudgetModal();
+            window.location.reload();
+        });
     }
-
-    function updateBudgetDisplay() {
-        var savedBudget = localStorage.getItem('monthlyBudget');
-        if (savedBudget) {
-            var formatted = Number(savedBudget).toLocaleString('en-IN', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
-            document.getElementById('budgetDisplay').innerText = '₹' + formatted;
-            var percent = Math.min((totalExpenses / Number(savedBudget)) * 100, 100);
-            document.getElementById('budgetPercent').innerText = percent.toFixed(0) + '%';
-            document.getElementById('progressFill').style.width = percent + '%';
-        }
-    }
-
-    updateBudgetDisplay();
 
     window.onclick = function(event) {
         var modal = document.getElementById('budgetModal');
         if (event.target === modal) modal.style.display = 'none';
     };
+
+    var suggestionsContainer = document.getElementById('dynamicSuggestions');
+
+    function createSuggestion(colorClass, title, description) {
+        return '<div class="suggestion"><div class="suggestion-dot ' + colorClass + '"></div>' +
+            '<div><strong>' + title + '</strong><p>' + description + '</p></div></div>';
+    }
+
+    Object.entries(categoryData).forEach(function(entry) {
+        var category = entry[0], amount = entry[1];
+        var pct = (amount / totalExpenses) * 100;
+        if (category === 'Food' && pct > 40)
+            suggestionsContainer.innerHTML += createSuggestion('warn', 'Food expenses dominate your budget', 'Food accounts for over 40% of total monthly spending.');
+        if (category === 'Entertainment')
+            suggestionsContainer.innerHTML += createSuggestion('warn', 'Entertainment spending detected', 'Review discretionary expenses for potential savings.');
+    });
+
+    if (forecastStatus === 'HIGH')
+        suggestionsContainer.innerHTML += createSuggestion('warn', 'Forecast exceeds budget', 'At this spending rate you will exceed your monthly budget by more than 10%.');
+    else if (forecastStatus === 'MEDIUM')
+        suggestionsContainer.innerHTML += createSuggestion('warn', 'Forecast near budget limit', 'Projected month-end spend is within 10% of your budget.');
+
+    if (expenseCount <= 2)
+        suggestionsContainer.innerHTML += createSuggestion('info', 'Prediction confidence is low', 'Add more expense entries for a stronger WMA forecast.');
+
+    if (suggestionsContainer.innerHTML.trim() === '')
+        suggestionsContainer.innerHTML += createSuggestion('good', 'Financial activity stable', 'Current spending patterns appear balanced.');
 </script>
 </body>
 </html>
