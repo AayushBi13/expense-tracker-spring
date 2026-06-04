@@ -2,12 +2,15 @@ package com.expensetracker.service;
 
 import com.expensetracker.dto.ForecastResult;
 import com.expensetracker.model.Expense;
+import com.expensetracker.model.User;
 import com.expensetracker.repository.ExpenseRepository;
 import com.expensetracker.repository.UserRepository;
 import com.expensetracker.repository.projection.DailySpendProjection;
 
 import org.springframework.beans.factory.annotation.Autowired;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,9 +33,21 @@ public class DashboardService {
 
 
 
-    private Long getCurrentUserId() {
-            return 1L;
+    @Autowired
+    private UserRepository userRepository;
 
+    private Long getCurrentUserId() {
+
+        Authentication auth =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        String email = auth.getName();
+
+        User user = userRepository
+                .findByEmail(email)
+                .orElseThrow();
+
+        return user.getId();
     }
 
     public double getTotalExpenses() {
