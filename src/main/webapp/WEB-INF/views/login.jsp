@@ -2,72 +2,172 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Login</title>
+    <title>Expense Tracker Login</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+        }
+
         body{
-            font-family: Arial, sans-serif;
-            background:#f5f5f5;
+            font-family:'Inter',sans-serif;
+            background:#f5f5f4;
             display:flex;
             justify-content:center;
             align-items:center;
-            height:100vh;
+            min-height:100vh;
+            color:#111827;
         }
 
         .card{
+            width:420px;
             background:white;
-            padding:30px;
-            border-radius:12px;
-            width:350px;
-            box-shadow:0 2px 10px rgba(0,0,0,0.1);
+            border:1px solid #e7e5e4;
+            border-radius:24px;
+            padding:40px;
+        }
+
+        .logo{
+            width:14px;
+            height:14px;
+            border-radius:50%;
+            background:#111827;
+            margin:auto;
+            margin-bottom:16px;
+        }
+
+        h1{
+            text-align:center;
+            font-size:28px;
+            margin-bottom:8px;
+        }
+
+        .subtitle{
+            text-align:center;
+            color:#71717a;
+            margin-bottom:30px;
+            font-size:14px;
+        }
+
+        .form-group{
+            margin-bottom:16px;
+        }
+
+        label{
+            display:block;
+            margin-bottom:8px;
+            font-size:14px;
+            font-weight:500;
         }
 
         input{
             width:100%;
-            padding:10px;
-            margin:8px 0;
-            box-sizing:border-box;
+            padding:14px;
+            border:1px solid #d6d3d1;
+            border-radius:14px;
+            font-family:'Inter',sans-serif;
+            font-size:14px;
+        }
+
+        input:focus{
+            outline:none;
+            border-color:#111827;
         }
 
         button{
             width:100%;
-            padding:10px;
-            background:#2563eb;
-            color:white;
+            padding:14px;
             border:none;
-            border-radius:6px;
+            border-radius:14px;
+            background:#111827;
+            color:white;
+            font-weight:600;
             cursor:pointer;
+            margin-top:10px;
         }
 
         button:hover{
-            opacity:.9;
+            opacity:.92;
+        }
+
+        .footer{
+            text-align:center;
+            margin-top:20px;
+            color:#71717a;
+            font-size:14px;
+        }
+
+        .footer a{
+            color:#111827;
+            text-decoration:none;
+            font-weight:600;
+        }
+
+        .error{
+            background:#fee2e2;
+            color:#b91c1c;
+            padding:12px;
+            border-radius:12px;
+            margin-bottom:18px;
+            text-align:center;
+            font-size:14px;
         }
     </style>
 </head>
 <body>
 
 <div class="card">
-    <h2>Expense Tracker Login</h2>
+
+    <div class="logo"></div>
+
+    <h1>Welcome Back</h1>
+    <p class="subtitle">
+        Sign in to your Expense Tracker account
+    </p>
+
+    <% if(request.getParameter("error") != null){ %>
+    <div class="error">
+        Invalid email or password
+    </div>
+    <% } %>
 
     <form method="post" action="/login">
 
-        <input
-                type="text"
-                name="username"
-                placeholder="Username"
-                required>
+        <div class="form-group">
+            <label>Email</label>
+            <input
+                    type="email"
+                    name="username"
+                    placeholder="Enter your email"
+                    required>
+        </div>
 
-        <input
-                type="password"
-                name="password"
-                placeholder="Password"
-                required>
+        <div class="form-group">
+            <label>Password</label>
+            <input
+                    type="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    required>
+        </div>
 
         <button type="submit">
-            Login
+            Sign In
         </button>
 
     </form>
+
+    <div class="footer">
+        Don't have an account?
+        <a href="/register">Create Account</a>
+    </div>
+
 </div>
 
 </body>

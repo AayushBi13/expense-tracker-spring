@@ -19,6 +19,8 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
 
     List<Expense> findTop5ByUserIdOrderByDateDesc(Long userId);
 
+    List<Expense> findByUserIdOrderByDateDesc(Long userId);
+
     @Query("SELECT COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.user.id = :userId")
     BigDecimal sumAllByUserId(@Param("userId") Long userId);
 

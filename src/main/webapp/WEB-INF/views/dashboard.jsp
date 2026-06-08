@@ -12,7 +12,14 @@
         *{margin:0;padding:0;box-sizing:border-box;}
         body{font-family:'Inter',sans-serif;background:#f5f5f4;color:#111827;}
         .layout{display:grid;grid-template-columns:230px 1fr;min-height:100vh;}
-        .sidebar{background:#fafaf9;border-right:1px solid #e7e5e4;padding:30px 18px;}
+        .sidebar{
+            background:#fafaf9;
+            border-right:1px solid #e7e5e4;
+            padding:30px 18px;
+
+            display:flex;
+            flex-direction:column;
+        }
         .brand{display:flex;align-items:center;gap:10px;margin-bottom:42px;}
         .brand-logo{width:12px;height:12px;border-radius:50%;background:#111827;}
         .brand h2{font-size:19px;font-weight:700;}
@@ -20,11 +27,66 @@
         .nav a{text-decoration:none;color:#52525b;padding:13px 14px;border-radius:12px;transition:0.2s;font-weight:500;}
         .nav a:hover{background:white;}
         .nav .active{background:white;color:#111827;box-shadow:0 1px 2px rgba(0,0,0,0.04);}
+        .sidebar-footer{
+            margin-top:auto;
+            display:flex;
+            flex-direction:column;
+            gap:10px;
+        }
+
+        .sidebar-footer form{
+            margin:0;
+        }
+
+        .sidebar-btn{
+            width:100%;
+            border:none;
+            background:white;
+            border:1px solid #e7e5e4;
+            border-radius:12px;
+            padding:12px;
+            cursor:pointer;
+            font-weight:600;
+            transition:.2s;
+        }
+
+        .sidebar-btn:hover{
+            background:#f5f5f4;
+        }
+
+        .logout-sidebar-btn{
+            color:#dc2626;
+        }
         .main{padding:34px;}
         .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;}
         .topbar h1{font-size:34px;font-weight:700;letter-spacing:-1px;}
         .topbar p{margin-top:6px;color:#71717a;}
         .budget-btn{border:none;background:#111827;color:white;padding:13px 18px;border-radius:14px;font-weight:600;cursor:pointer;}
+        .action-buttons{
+            display:flex;
+            align-items:center;
+            gap:0;
+        }
+
+        .action-buttons form{
+            margin:0;
+        }
+
+        .logout-btn{
+            border:none;
+            background:white;
+            color:#dc2626;
+            padding:13px 18px;
+            border:1px solid #e7e5e4;
+            border-left:none;
+            border-radius:0 14px 14px 0;
+            font-weight:600;
+            cursor:pointer;
+        }
+
+        .budget-btn-group{
+            border-radius:14px 0 0 14px !important;
+        }
         .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:24px;}
         .card{background:white;border:1px solid #e7e5e4;border-radius:20px;padding:24px;}
         .stat-card{display:flex;gap:14px;}
@@ -97,16 +159,37 @@
             <a class="active" href="/dashboard">Dashboard</a>
             <a href="/expenses">Expenses</a>
         </div>
+
+        <div class="sidebar-footer">
+
+            <button
+                    class="sidebar-btn"
+                    onclick="toggleBudgetModal()">
+                Set Budget
+            </button>
+
+            <form action="/logout" method="post">
+                <button
+                        type="submit"
+                        class="sidebar-btn logout-sidebar-btn">
+                    Logout
+                </button>
+            </form>
+
+        </div>
     </aside>
 
     <main class="main">
-        <div class="topbar">
-            <div>
-                <h1>Financial Overview</h1>
-                <p>Monitor spending, forecasts and budgeting insights.</p>
+            <div class="topbar">
+                <div>
+                    <h1>Financial Overview</h1>
+                    <p>
+                        Welcome back,
+                        <strong>${user.name}</strong>
+                        · Monitor spending, forecasts and budgeting insights.
+                    </p>
+                </div>
             </div>
-            <button class="budget-btn" onclick="toggleBudgetModal()">Set Budget</button>
-        </div>
 
         <section class="stats-grid">
             <div class="card stat-card">

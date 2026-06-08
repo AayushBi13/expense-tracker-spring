@@ -14,9 +14,8 @@ public class ExpenseService {
     @Autowired
     private ExpenseRepository expenseRepository;
 
-    public List<Expense> getAllExpenses() {
-
-        return expenseRepository.findAll();
+    public List<Expense> getAllExpenses(Long userId) {
+        return expenseRepository.findByUserIdOrderByDateDesc(userId);
     }
 
     public Expense saveExpense(Expense expense) {

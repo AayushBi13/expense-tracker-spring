@@ -1,12 +1,15 @@
 package com.expensetracker.controller;
 
 import com.expensetracker.dto.ForecastResult;
+import com.expensetracker.model.User;
 import com.expensetracker.service.DashboardService;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import com.expensetracker.repository.UserRepository;
 
 import java.math.BigDecimal;
 
@@ -14,9 +17,14 @@ import java.math.BigDecimal;
 public class DashboardController {
 
     private final DashboardService dashboardService;
+    private final UserRepository userRepository;
 
-    public DashboardController(DashboardService dashboardService) {
+    public DashboardController(
+            DashboardService dashboardService,
+            UserRepository userRepository) {
+
         this.dashboardService = dashboardService;
+        this.userRepository = userRepository;
     }
 
     @GetMapping("/")
@@ -48,6 +56,16 @@ public class DashboardController {
         model.addAttribute("avg30Days",               fc.getAvg30Days());
         model.addAttribute("monthlyBudget",
                 monthlyBudget != null ? monthlyBudget : BigDecimal.ZERO);
+        Authentication auth =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        String email = auth.getName();
+
+        User user = userRepository
+                .findByEmail(email)
+                .orElseThrow();
+
+        model.addAttribute("user", user);
 
         return "dashboard";
     }

@@ -23,9 +23,18 @@ public class ExpenseController {
     @GetMapping
     public String getAllExpenses(Model model) {
 
+        Authentication auth =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        String email = auth.getName();
+
+        User user = userRepository
+                .findByEmail(email)
+                .orElseThrow();
+
         model.addAttribute(
                 "expenses",
-                expenseService.getAllExpenses()
+                expenseService.getAllExpenses(user.getId())
         );
 
         return "expenses";
